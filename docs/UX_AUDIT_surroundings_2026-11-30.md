@@ -26,7 +26,7 @@ Standard: `docs/UX_PRINCIPLES_DRAFT.md` (six owner rules plus Candidates A and B
 | S6 | Tertiary text was 2.51:1 on the beige fill (WCAG AA minimum is 4.5:1). | Fixed for this card: secondary text, 4.81:1 on beige and 5.74:1 on white. The tertiary token is still used elsewhere. |
 | S7 | Figures had no programmatic link to the Nearby and Here headers. | Fixed: a real table with column and row headers. The disclosure is 42px tall on phones (control token is 40px). |
 | S8 | Places with no figure at all show no card and no reason. | Open, owner decision: adding a reason there conflicts with Rule 4 because it would put an empty card on nearly half the places. |
-| S9 | Three category headings sit over three single rows. "What spills over" above a safety score may read as proof that crime crosses the line here, which we do not measure. | Open, owner decision. Headings left unchanged. |
+| S9 | Three category headings sit over three single rows. "What spills over" above a safety score may read as proof that crime crosses the line here, which we do not measure. | "What spills over" renamed "Safety nearby" (owner decision 2026-11-30). One heading per single row is unchanged and still open. |
 
 ## What was checked
 

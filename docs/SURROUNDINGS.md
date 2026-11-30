@@ -30,7 +30,7 @@ Every signal about a neighbor B, relative to a focal place A, carries one of fiv
 | Tag | Card heading | What belongs | Signals today |
 |---|---|---|---|
 | accessible_amenities | Amenities you can reach | Parks, transit stops, groceries, services and recreation in B that a resident of A can reach (by travel time and barrier friction) | None as a neighbor row: already counted by radius in the amenities, active outdoors, transit and healthcare pillars. The card says so under "How this is measured". |
-| spillover_externalities | What spills over | Traffic cut-throughs, parking pressure, noise, runoff, flood exposure or crime flowing from B into A (by direction and road or physical links) | Safety score (Morenoff, Sampson and Raudenbush 2001) |
+| spillover_externalities | Safety nearby (the card does not claim spillover; we do not measure it) | Traffic cut-throughs, parking pressure, noise, runoff, flood exposure or crime flowing from B into A (by direction and road or physical links) | Safety score (Morenoff, Sampson and Raudenbush 2001) |
 | boundary_locked_rules | Stops at the line | School catchments, municipal lines, tax rates, zoning | None as a neighbor row: schools follow the district line. The card says so under "How this is measured". |
 | cost_space_arbitrage | Cost next door | Housing cost, layout and carrying-cost gaps between A and B, and whether using B's perks or commuting from B erases the savings | Home value |
 | social_stability_context | Who lives around you | Turnover, household mix, community continuity in B | Household income (relative standing, Luttmer 2005) |

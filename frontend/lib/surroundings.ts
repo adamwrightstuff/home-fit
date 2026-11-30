@@ -35,7 +35,7 @@ export const NEIGHBOR_CATEGORIES: { key: NeighborCategory; label: string; notSho
     label: 'Amenities you can reach',
     notShown: 'Already in the score: amenities, parks, transit and healthcare are measured by distance, so places next door count.',
   },
-  { key: 'spillover_externalities', label: 'What spills over' },
+  { key: 'spillover_externalities', label: 'Safety nearby' },
   {
     key: 'boundary_locked_rules',
     label: 'Stops at the line',
