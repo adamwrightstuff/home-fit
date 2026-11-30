@@ -370,12 +370,6 @@ export default function CatalogBottomSheet({
               </p>
             )}
 
-            {snap === 'expanded' && place.surroundings && (
-              <div style={{ marginBottom: 10 }}>
-                <SurroundingsCard surroundings={place.surroundings} />
-              </div>
-            )}
-
             <button
               type="button"
               className="inline-flex w-full items-center justify-center rounded-xl text-center font-bold"
@@ -389,6 +383,13 @@ export default function CatalogBottomSheet({
             >
               Full breakdown
             </button>
+
+            {/* Below the primary action, so it never pushes it off screen */}
+            {snap === 'expanded' && place.surroundings && (
+              <div className="mt-3">
+                <SurroundingsCard surroundings={place.surroundings} />
+              </div>
+            )}
           </>
         )}
       </div>

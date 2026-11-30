@@ -139,7 +139,7 @@ def metro_rows(metro: str, log=None) -> List[Dict[str, Any]]:
         skey = safety_key(cat.get("type"), b) if sv is not None else None
         out.append({"key": catalog_api.row_key(cat), "name": cat.get("name"), "ll": ll,
                     **{f: num(hv.get(src)) for f, src, _ in FIELDS},
-                    "safety": sv if skey else None, "agency_key": skey,
+                    "safety": sv if skey else None, "safety_scored": sv is not None, "agency_key": skey,
                     # Every agency a catalog place is scored on (own rate or not), to spot city-wide rates.
                     "agency_any": (str(b.get("source") or ""), str(b.get("agency_name") or "")) if b.get("agency_name") else None})
     shared = _agency_counts(out)
@@ -147,6 +147,8 @@ def metro_rows(metro: str, log=None) -> List[Dict[str, Any]]:
         k = r["agency_key"]
         if k and k[1] and shared[k] > 1:
             r["safety"] = None
+        # Scored on safety, but on a rate that is not its own (said on the card instead of a silent gap).
+        r["safety_not_own"] = r.pop("safety_scored") and r["safety"] is None
     return out
 
 
@@ -160,17 +162,30 @@ def _agency_counts(rows: List[Dict[str, Any]]) -> Dict[Tuple[str, str], int]:
 
 
 def figures(here: Dict[str, Optional[float]], near: List[Tuple[float, Dict[str, Any]]]) -> Dict[str, Any]:
-    """{field: {here, around}} plus the three closest names, from (weight, neighbor row) pairs; {} when nothing qualifies."""
+    """{field: {here, around}} plus the three closest names, from (weight, neighbor row) pairs; {} when nothing qualifies.
+
+    When at least one field qualifies, "missing" says why each other field does not: not_own_rate, no_data, capped or
+    few_nearby."""
     entry: Dict[str, Any] = {}
+    missing: Dict[str, str] = {}
     for f, cap in ALL_FIELDS:
         h = here.get(f)
         vals = [(w, o[f]) for w, o in near if o.get(f) is not None]
         total_w = sum(w for w, _ in vals)
-        if h is None or h >= cap or total_w < MIN_WEIGHT:
+        if h is None:
+            missing[f] = "not_own_rate" if f == "safety" and here.get("safety_not_own") else "no_data"
+            continue
+        if h >= cap:
+            missing[f] = "capped"
+            continue
+        if total_w < MIN_WEIGHT:
+            missing[f] = "few_nearby"
             continue
         entry[f] = {"here": round(h), "around": round(sum(w * v for w, v in vals) / total_w)}
     if entry:
         entry["neighbors"] = [o["name"] for _, o in sorted(near, key=lambda t: -t[0])[:3]]
+        if missing:
+            entry["missing"] = missing
     return entry
 
 
@@ -220,9 +235,10 @@ def for_point(lat: float, lon: float, *, name: Optional[str] = None, place_type:
             return True
         return bool(same) and str(o.get("name") or "").strip().lower() == same and d <= SAME_PLACE_MILES
 
-    skey = safety_key(place_type, {"source": safety_source, "agency_name": agency_name}) \
-        if isinstance(safety, (int, float)) and not isinstance(safety, bool) else None
+    scored = isinstance(safety, (int, float)) and not isinstance(safety, bool)
+    skey = safety_key(place_type, {"source": safety_source, "agency_name": agency_name}) if scored else None
     if skey and skey[1] and any(o.get("agency_any") == skey and not is_self(o) for o in rows):
         skey = None
-    here = {"income": num(income), "home_value": num(home_value), "safety": float(safety) if skey else None}
+    here = {"income": num(income), "home_value": num(home_value), "safety": float(safety) if skey else None,
+            "safety_not_own": scored and skey is None}
     return figures(here, _near(ll, list(rows), is_self))

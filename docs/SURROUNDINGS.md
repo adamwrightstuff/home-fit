@@ -29,9 +29,9 @@ Every signal about a neighbor B, relative to a focal place A, carries one of fiv
 
 | Tag | Card heading | What belongs | Signals today |
 |---|---|---|---|
-| accessible_amenities | Amenities you can reach | Parks, transit stops, groceries, services and recreation in B that a resident of A can reach (by travel time and barrier friction) | None as a neighbor row: already counted by radius in the amenities, active outdoors, transit and healthcare pillars. The page view says so. |
+| accessible_amenities | Amenities you can reach | Parks, transit stops, groceries, services and recreation in B that a resident of A can reach (by travel time and barrier friction) | None as a neighbor row: already counted by radius in the amenities, active outdoors, transit and healthcare pillars. The card says so under "How this is measured". |
 | spillover_externalities | What spills over | Traffic cut-throughs, parking pressure, noise, runoff, flood exposure or crime flowing from B into A (by direction and road or physical links) | Safety score (Morenoff, Sampson and Raudenbush 2001) |
-| boundary_locked_rules | Stops at the line | School catchments, municipal lines, tax rates, zoning | None as a neighbor row: schools follow the district line. The page view says so. |
+| boundary_locked_rules | Stops at the line | School catchments, municipal lines, tax rates, zoning | None as a neighbor row: schools follow the district line. The card says so under "How this is measured". |
 | cost_space_arbitrage | Cost next door | Housing cost, layout and carrying-cost gaps between A and B, and whether using B's perks or commuting from B erases the savings | Home value |
 | social_stability_context | Who lives around you | Turnover, household mix, community continuity in B | Household income (relative standing, Luttmer 2005) |
 
@@ -43,7 +43,8 @@ A new neighbor signal must take one of these tags before it is shown. Weighting 
 - Census caps: neighbors at the cap ($250,001 income, $2,000,001 home value) count at the cap, so the nearby figure is a floor. A place that is itself at the cap gets no comparison for that row.
 - Safety uses only places whose rate is their own: a city incident-feed circle (`*_open_data`), or the yearly total of a police department that is not a sheriff or county force, is not shared by another catalog place, and does not cover a city neighborhood. Places on a city-wide, county, sheriff-station or state rate get no safety row and are not counted as anyone's neighbor for safety. In big cities without an incident feed (Houston, Phoenix, Atlanta and others), every neighborhood shares one city-wide rate, so a nearby figure there would only show where police reporting stops.
 - A row scored at a pin the place list has since moved is left out entirely (no figure, not a neighbor).
-- Missing data leaves the row or the whole card out; it is never shown as zero.
+- Missing data is never shown as zero. When a place has at least one figure, each other row says why it has none, from the stored `missing` reason: `not_own_rate` (the crime rate covers a wider area), `capped` (the place is over the Census limit), `few_nearby` or `no_data`. A place with no figure at all gets no card and no reason (open, see docs/UX_AUDIT_surroundings_2026-11-30.md).
+- The card comes after the "Full breakdown" button in the Explorer panel and sheet, so it never pushes the main action off screen. What "Nearby" means is always visible; the method and the two categories with no row are under "How this is measured", which works on touch.
 
 ## Known limits (accepted, not validated)
 

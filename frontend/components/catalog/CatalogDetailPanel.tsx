@@ -256,12 +256,6 @@ export default function CatalogDetailPanel({
             </p>
           )}
 
-          {place.surroundings && (
-            <div className="mb-3">
-              <SurroundingsCard surroundings={place.surroundings} />
-            </div>
-          )}
-
           {/* Climate profile */}
           {climateProfile && (
             <div className="mb-3">
@@ -278,6 +272,13 @@ export default function CatalogDetailPanel({
           >
             Full breakdown →
           </button>
+
+          {/* Below the primary action, so it never pushes it off screen */}
+          {place.surroundings && (
+            <div className="mt-3">
+              <SurroundingsCard surroundings={place.surroundings} />
+            </div>
+          )}
         </div>
       )}
     </div>

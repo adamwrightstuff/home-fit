@@ -64,3 +64,13 @@ def test_live_point_uses_catalog_neighbors_and_drops_shared_city_rates(monkeypat
     shared = s.for_point(40.0, -74.0, name="Elsewhere", income=80_000, safety=20,
                          safety_source="fbi_nibrs_agency", agency_name="Big City Police Department")
     assert "safety" not in shared and "income" in shared
+    assert shared["missing"] == {"home_value": "no_data", "safety": "not_own_rate"}
+
+
+def test_missing_rows_say_why():
+    near = [_row("B", 40.0, -74.005, 80_000, 500_000), _row("C", 40.0, -73.995, 90_000, 600_000)]
+    rows = [{**_row("Rich", 40.0, -74.0, b.INCOME_CAP, 900_000), "safety_not_own": True}, *near]
+    assert b.surroundings_for(rows)["Rich|C|ST"]["missing"] == {"income": "capped", "safety": "not_own_rate"}
+    # Its own safety rate, but no neighbor has one; no home value of its own.
+    rows = [_row("A", 40.0, -74.0, 50_000, None, 70.0), *near]
+    assert b.surroundings_for(rows)["A|C|ST"]["missing"] == {"home_value": "no_data", "safety": "few_nearby"}

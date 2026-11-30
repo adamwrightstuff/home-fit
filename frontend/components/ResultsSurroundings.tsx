@@ -47,8 +47,8 @@ export default function ResultsSurroundings({ score }: { score: ScoreResponse | 
 
   if (!surroundings) return null
   return (
-    <section className="mt-6" aria-label="Around here">
+    <div className="mt-6">
       <SurroundingsCard surroundings={surroundings} size="page" />
-    </section>
+    </div>
   )
 }

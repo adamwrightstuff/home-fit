@@ -12,7 +12,11 @@ export type Surroundings = {
   safety?: SurroundingsFigure
   /** The closest catalog places, nearest first. */
   neighbors?: string[]
+  /** Why a figure is absent, set only when another figure is present (surroundings.py, figures()). */
+  missing?: Partial<Record<SurroundingsField, MissingReason>>
 }
+export type SurroundingsField = 'income' | 'home_value' | 'safety'
+export type MissingReason = 'not_own_rate' | 'no_data' | 'capped' | 'few_nearby'
 
 /**
  * Neighbor taxonomy: how a signal from a nearby place behaves across the line into this one. Mirrors
@@ -41,27 +45,53 @@ export const NEIGHBOR_CATEGORIES: { key: NeighborCategory; label: string; notSho
   { key: 'social_stability_context', label: 'Who lives around you' },
 ]
 
-export type SurroundingsRow = { label: string; around: string; here: string; category: NeighborCategory }
+/** Either both figures, or the reason there is no comparison. */
+export type SurroundingsRow = { label: string; category: NeighborCategory } & ({ around: string; here: string } | { reason: string })
 
 function thousands(v: number): string {
-  if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(v >= 10_000_000 ? 0 : 1)}M`
+  if (v >= 999_500) return `$${(v / 1_000_000).toFixed(v >= 10_000_000 ? 0 : 1)}M`
   return `$${Math.round(v / 1000).toLocaleString('en-US')}k`
 }
 
-export function surroundingsRows(s: Surroundings | null | undefined): SurroundingsRow[] {
-  if (!s) return []
-  const rows: SurroundingsRow[] = []
-  if (s.income) rows.push({ label: 'Household income', around: thousands(s.income.around), here: thousands(s.income.here), category: 'social_stability_context' })
-  if (s.home_value) rows.push({ label: 'Home value', around: thousands(s.home_value.around), here: thousands(s.home_value.here), category: 'cost_space_arbitrage' })
-  if (s.safety) rows.push({ label: 'Safety score', around: String(Math.round(s.safety.around)), here: String(Math.round(s.safety.here)), category: 'spillover_externalities' })
-  return rows
+const ROWS: { field: SurroundingsField; label: string; category: NeighborCategory; format: (v: number) => string }[] = [
+  { field: 'income', label: 'Median household income', category: 'social_stability_context', format: thousands },
+  { field: 'home_value', label: 'Median home value', category: 'cost_space_arbitrage', format: thousands },
+  { field: 'safety', label: 'Safety score (0 to 100)', category: 'spillover_externalities', format: (v) => String(Math.round(v)) },
+]
+
+const CAP_LABEL: Partial<Record<SurroundingsField, string>> = { income: '$250,000', home_value: '$2,000,000' }
+
+function missingText(field: SurroundingsField, reason: MissingReason): string {
+  switch (reason) {
+    case 'not_own_rate':
+      return 'No comparison: the crime rate here covers a wider area.'
+    case 'capped':
+      return `No comparison: the Census reports only "over ${CAP_LABEL[field]}" here.`
+    case 'few_nearby':
+      return 'No comparison: too few scored places nearby with this figure.'
+    case 'no_data':
+      return 'No data for this place.'
+  }
 }
 
+export function surroundingsRows(s: Surroundings | null | undefined): SurroundingsRow[] {
+  if (!s || !ROWS.some((r) => s[r.field])) return []
+  return ROWS.flatMap(({ field, label, category, format }): SurroundingsRow[] => {
+    const v = s[field]
+    if (v) return [{ label, category, around: format(v.around), here: format(v.here) }]
+    const reason = s.missing?.[field]
+    return reason ? [{ label, category, reason: missingText(field, reason) }] : []
+  })
+}
+
+/** What "Nearby" means, always visible on the card. */
+export const SURROUNDINGS_BASIS = 'Nearby: average of scored places within 8 miles, closest count most.'
+
 export const SURROUNDINGS_EXPLAINER =
-  'Medians from the Census (ACS 2022). "Nearby" averages the other places in this catalog within about 8 miles, ' +
-  'weighted toward the closest, so towns we have not scored are not included. Neighbors at the Census cap ' +
-  '($250,000 income, $2,000,000 home value) count at the cap. Safety (0 to 100, higher is safer) uses only places ' +
-  'with their own crime rate; places on a city-wide, county or sheriff rate are left out. A description, not a score.'
+  'Income and home value are Census medians (ACS 2022). Towns we have not scored are not included. Nearby places over ' +
+  'the Census limit ($250,000 income, $2,000,000 home value) count at the limit, so the real average may be higher. ' +
+  'Safety runs 0 to 100, higher is safer, and uses only places with their own crime rate, not a city-wide, county, ' +
+  'sheriff or state one. These figures are a description and do not change any score.'
 
 /** Rows grouped under their neighbor category, in taxonomy order; empty categories are left out. */
 export function surroundingsGroups(s: Surroundings | null | undefined) {

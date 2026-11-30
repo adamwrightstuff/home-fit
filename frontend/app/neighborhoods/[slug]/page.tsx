@@ -221,11 +221,7 @@ export default async function NeighborhoodPage({
       {/* Who lives here: neutral description, no score and no weight */}
       <WhoLivesHere pillars={score.livability_pillars} />
 
-      {entry.surroundings && (
-        <section className="-mt-4 mb-8">
-          <SurroundingsCard surroundings={entry.surroundings} size="page" />
-        </section>
-      )}
+      <SurroundingsCard surroundings={entry.surroundings} size="page" />
 
       <NeighborhoodPersonal score={score} workCommute={work_commute} />
 
