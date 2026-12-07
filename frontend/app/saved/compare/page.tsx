@@ -326,7 +326,8 @@ function CompareContent() {
       .map((r) => ({
         key: r.key,
         meta: { icon: r.icon, name: r.name },
-        isHappiness: false,
+        // Your commute replaces the area commute term in the Happiness Index; the people rows don't feed it.
+        isHappiness: r.key === 'commute_time',
         personal: true,
         a: side(aPillars[r.key]),
         b: side(bPillars[r.key]),
@@ -814,7 +815,7 @@ function CompareContent() {
                         ) : (
                           <div className="tr-muted" style={{ opacity: 0.5, fontSize: '0.85rem' }}>
                             —<br />
-                            <span style={{ fontSize: '0.75rem' }}>No data for this place</span>
+                            <span style={{ fontSize: '0.75rem' }}>{p.key === 'acquaintances_nearby' ? 'None within walking distance' : p.key === 'commute_time' ? 'No route for this place' : p.key === 'social_connection' ? 'No one close by' : 'No data for this place'}</span>
                             <br />
                             {!p.personal && <button
                               type="button"
@@ -928,7 +929,7 @@ function CompareContent() {
                         ) : (
                           <div className="tr-muted" style={{ opacity: 0.5, fontSize: '0.85rem' }}>
                             —<br />
-                            <span style={{ fontSize: '0.75rem' }}>No data for this place</span>
+                            <span style={{ fontSize: '0.75rem' }}>{p.key === 'acquaintances_nearby' ? 'None within walking distance' : p.key === 'commute_time' ? 'No route for this place' : p.key === 'social_connection' ? 'No one close by' : 'No data for this place'}</span>
                             <br />
                             {!p.personal && <button
                               type="button"
