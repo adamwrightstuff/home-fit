@@ -10,6 +10,7 @@ import { catalogRowKey } from '@/lib/catalogMapTypes'
 import type { WorkCommute } from '@/lib/workZones'
 import { reweightScoreResponseFromPriorities, personalHousingScore, applyScenerySubPreferencesToScore } from '@/lib/reweight'
 import { PILLAR_META, PILLAR_ORDER, isHappinessPillar, type PillarKey } from '@/lib/pillars'
+import { PERSONAL_ROWS } from '@/components/catalog/fitOptions'
 import type { ScoreResponse } from '@/types/api'
 import { DEFAULT_PRIORITIES, type PillarPriorities } from '@/components/SearchOptions'
 import PillarInfoIcon from '@/components/PillarInfoIcon'
@@ -160,10 +161,14 @@ type ComparePillarSide = {
   hasScore: boolean
 }
 
+type PersonalKey = (typeof PERSONAL_ROWS)[number]['key']
+
 type ComparePillarRow = {
-  key: PillarKey
-  meta: (typeof PILLAR_META)[PillarKey]
+  key: PillarKey | PersonalKey
+  meta: { icon: string; name: string }
   isHappiness: boolean
+  /** Commute / people rows: client-side personal priorities, not one of the 12 stored pillars. */
+  personal: boolean
   a: ComparePillarSide
   b: ComparePillarSide
 }
@@ -302,21 +307,31 @@ function CompareContent() {
     if (!displayA || !displayB) return []
     const aPillars = displayA.livability_pillars as unknown as Record<string, { score?: number; confidence?: number }>
     const bPillars = displayB.livability_pillars as unknown as Record<string, { score?: number; confidence?: number }>
-    return PILLAR_ORDER.map((key) => {
-      const pa = aPillars[key]
-      const pb = bPillars[key]
-      const scoreA = typeof pa?.score === 'number' ? pa.score : null
-      const scoreB = typeof pb?.score === 'number' ? pb.score : null
-      const confA = typeof pa?.confidence === 'number' ? pa.confidence : null
-      const confB = typeof pb?.confidence === 'number' ? pb.confidence : null
-      return {
-        key,
-        meta: PILLAR_META[key],
-        isHappiness: isHappinessPillar(key),
-        a: { score: scoreA, confidence: confA, hasScore: scoreA != null },
-        b: { score: scoreB, confidence: confB, hasScore: scoreB != null },
-      }
-    })
+    const side = (pl: { score?: number; confidence?: number } | undefined): ComparePillarSide => {
+      const score = typeof pl?.score === 'number' ? pl.score : null
+      return { score, confidence: typeof pl?.confidence === 'number' ? pl.confidence : null, hasScore: score != null }
+    }
+    const standard: ComparePillarRow[] = PILLAR_ORDER.map((key) => ({
+      key,
+      meta: PILLAR_META[key],
+      isHappiness: isHappinessPillar(key),
+      personal: false,
+      a: side(aPillars[key]),
+      b: side(bPillars[key]),
+    }))
+    // Commute and people rows appear once the Explorer added them (a work hub picked, people added),
+    // the same personal pillars that already count toward the HomeFit score above.
+    const personal: ComparePillarRow[] = PERSONAL_ROWS
+      .filter((r) => typeof aPillars[r.key]?.score === 'number' || typeof bPillars[r.key]?.score === 'number')
+      .map((r) => ({
+        key: r.key,
+        meta: { icon: r.icon, name: r.name },
+        isHappiness: false,
+        personal: true,
+        a: side(aPillars[r.key]),
+        b: side(bPillars[r.key]),
+      }))
+    return [...standard, ...personal]
   }, [displayA, displayB])
 
   const wins = useMemo(() => {
@@ -358,25 +373,25 @@ function CompareContent() {
     if (!pillars.length) {
       return { aLeads: [] as string[], bLeads: [] as string[], aUnscored: 0, bUnscored: 0 }
     }
-    type Lead = { key: PillarKey; delta: number }
+    type Lead = { name: string; delta: number }
     const aLeads: Lead[] = []
     const bLeads: Lead[] = []
     let aUnscored = 0
     let bUnscored = 0
     pillars.forEach((p) => {
-      if (!p.a.hasScore) aUnscored += 1
-      if (!p.b.hasScore) bUnscored += 1
+      if (!p.a.hasScore && !p.personal) aUnscored += 1
+      if (!p.b.hasScore && !p.personal) bUnscored += 1
       if (p.a.hasScore && p.b.hasScore) {
         const delta = (p.a.score ?? 0) - (p.b.score ?? 0)
-        if (delta > 0) aLeads.push({ key: p.key, delta })
-        else if (delta < 0) bLeads.push({ key: p.key, delta: -delta })
+        if (delta > 0) aLeads.push({ name: p.meta.name, delta })
+        else if (delta < 0) bLeads.push({ name: p.meta.name, delta: -delta })
       }
     })
     const byDelta = (arr: Lead[]) =>
       arr
         .sort((x, y) => y.delta - x.delta)
         .slice(0, 3)
-        .map((item) => PILLAR_META[item.key].name)
+        .map((item) => item.name)
     return {
       aLeads: byDelta(aLeads),
       bLeads: byDelta(bLeads),
@@ -743,7 +758,7 @@ function CompareContent() {
                         <div>
                           <div style={{ fontWeight: 700, color: 'var(--hf-text-primary)', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             {p.meta.name}
-                            <PillarInfoIcon pillarKey={p.key} />
+                            {!p.personal && <PillarInfoIcon pillarKey={p.key as PillarKey} />}
                           </div>
                           {p.isHappiness && (
                             <div style={{ marginTop: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -801,14 +816,14 @@ function CompareContent() {
                             —<br />
                             <span style={{ fontSize: '0.75rem' }}>No data for this place</span>
                             <br />
-                            <button
+                            {!p.personal && <button
                               type="button"
                               onClick={() => router.push(`/saved/${idA ?? ''}?pillar=${p.key}`)}
                               className="hf-btn-link"
                               style={{ fontSize: '0.8rem', paddingTop: '0.15rem' }}
                             >
                               + Score
-                            </button>
+                            </button>}
                           </div>
                         )}
                       </div>
@@ -915,14 +930,14 @@ function CompareContent() {
                             —<br />
                             <span style={{ fontSize: '0.75rem' }}>No data for this place</span>
                             <br />
-                            <button
+                            {!p.personal && <button
                               type="button"
                               onClick={() => router.push(`/saved/${idB ?? ''}?pillar=${p.key}`)}
                               className="hf-btn-link"
                               style={{ fontSize: '0.8rem', paddingTop: '0.15rem' }}
                             >
                               + Score
-                            </button>
+                            </button>}
                           </div>
                         )}
                       </div>
