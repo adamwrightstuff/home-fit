@@ -8,7 +8,7 @@ import { getSavedScore, type SavedScoreRow } from '@/lib/savedScores'
 import type { CatalogMapPlaceWithMetro } from '@/lib/catalogMapTypes'
 import { catalogRowKey } from '@/lib/catalogMapTypes'
 import type { WorkCommute } from '@/lib/workZones'
-import { reweightScoreResponseFromPriorities, personalHousingScore } from '@/lib/reweight'
+import { reweightScoreResponseFromPriorities, personalHousingScore, applyScenerySubPreferencesToScore } from '@/lib/reweight'
 import { PILLAR_META, PILLAR_ORDER, isHappinessPillar, type PillarKey } from '@/lib/pillars'
 import type { ScoreResponse } from '@/types/api'
 import { DEFAULT_PRIORITIES, type PillarPriorities } from '@/components/SearchOptions'
@@ -262,6 +262,12 @@ function CompareContent() {
         { workCommute: extra.work_commute ?? null, lat: extra.lat ?? coords?.lat, lon: extra.lon ?? coords?.lon },
         compareContext
       )
+      // Scenery / outdoors sub-preferences, applied last exactly as the Explorer listing does.
+      const nb = compareContext.filters.filterNbTypes ?? []
+      const ao = compareContext.filters.filterAoTypes ?? []
+      if ((nb.length > 0 && nb.length < 4) || (ao.length > 0 && ao.length < 3)) {
+        out = applyScenerySubPreferencesToScore(out, ao, null, nb)
+      }
     }
     return out
   }
