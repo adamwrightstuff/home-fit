@@ -45,12 +45,14 @@ function pageTitle(entry: NeighborhoodEntry): string {
 }
 
 function pageDescription(entry: NeighborhoodEntry): string {
-  const summary = entry.score.place_summary
-  if (typeof summary === 'string' && summary.trim()) {
-    return summary.length > 160 ? summary.slice(0, 157).trimEnd() + '…' : summary
-  }
   const { catalog, score } = entry
   const total = typeof score.total_score === 'number' ? Math.round(score.total_score) : null
+  const summary = entry.score.place_summary
+  if (typeof summary === 'string' && summary.trim()) {
+    // Lead with the place so descriptions are not near-identical across a metro (summaries open with the metro name).
+    const text = `${catalog.name}${total != null ? `: HomeFit ${total}` : ''}. ${summary.trim()}`
+    return text.length > 160 ? text.slice(0, 157).trimEnd() + '…' : text
+  }
   return `${catalog.name} scores${total != null ? ` ${total}` : ''} for livability across Trovamo's 12 pillars: schools, safety, transit, nature, and more.`
 }
 

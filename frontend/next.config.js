@@ -8,6 +8,19 @@ const API_BASE = (process.env.RAILWAY_API_BASE_URL || process.env.NEXT_PUBLIC_AP
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Real HTTP redirects (a redirect() in app/page.tsx was cached as a 307 with no Location header, which crawlers
+  // cannot follow), and one canonical host so trovamo.co and www.trovamo.co are not indexed as duplicates.
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'trovamo.co' }],
+        destination: 'https://www.trovamo.co/:path*',
+        permanent: true,
+      },
+      { source: '/', destination: '/catalog', permanent: false },
+    ]
+  },
   async rewrites() {
     return [
       { source: '/api/catalog-map/all', destination: `${API_BASE}/catalog/list` },
