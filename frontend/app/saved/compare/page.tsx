@@ -159,6 +159,8 @@ type ComparePillarSide = {
   score: number | null
   confidence: number | null
   hasScore: boolean
+  /** Gain-only priority scored below this place's total, so it is left out of the total. */
+  leftOut: boolean
 }
 
 type PersonalKey = (typeof PERSONAL_ROWS)[number]['key']
@@ -305,11 +307,11 @@ function CompareContent() {
 
   const pillars: ComparePillarRow[] = useMemo(() => {
     if (!displayA || !displayB) return []
-    const aPillars = displayA.livability_pillars as unknown as Record<string, { score?: number; confidence?: number }>
-    const bPillars = displayB.livability_pillars as unknown as Record<string, { score?: number; confidence?: number }>
-    const side = (pl: { score?: number; confidence?: number } | undefined): ComparePillarSide => {
+    const aPillars = displayA.livability_pillars as unknown as Record<string, { score?: number; confidence?: number; gain_only_left_out?: boolean }>
+    const bPillars = displayB.livability_pillars as unknown as Record<string, { score?: number; confidence?: number; gain_only_left_out?: boolean }>
+    const side = (pl: { score?: number; confidence?: number; gain_only_left_out?: boolean } | undefined): ComparePillarSide => {
       const score = typeof pl?.score === 'number' ? pl.score : null
-      return { score, confidence: typeof pl?.confidence === 'number' ? pl.confidence : null, hasScore: score != null }
+      return { score, confidence: typeof pl?.confidence === 'number' ? pl.confidence : null, hasScore: score != null, leftOut: pl?.gain_only_left_out === true }
     }
     const standard: ComparePillarRow[] = PILLAR_ORDER.map((key) => ({
       key,
@@ -809,7 +811,7 @@ function CompareContent() {
                               {getTier(aScore).label}
                             </div>
                             <div className="tr-muted" style={{ fontSize: '0.75rem', marginTop: '0.2rem' }}>
-                              {p.a.confidence != null ? `${p.a.confidence.toFixed(0)}% confidence` : '—'}
+                              {p.a.leftOut ? 'Not counted: only adds when it lifts the score' : p.a.confidence != null ? `${p.a.confidence.toFixed(0)}% confidence` : '—'}
                             </div>
                           </>
                         ) : (
@@ -923,7 +925,7 @@ function CompareContent() {
                               {getTier(bScore).label}
                             </div>
                             <div className="tr-muted" style={{ fontSize: '0.75rem', marginTop: '0.2rem' }}>
-                              {p.b.confidence != null ? `${p.b.confidence.toFixed(0)}% confidence` : '—'}
+                              {p.b.leftOut ? 'Not counted: only adds when it lifts the score' : p.b.confidence != null ? `${p.b.confidence.toFixed(0)}% confidence` : '—'}
                             </div>
                           </>
                         ) : (

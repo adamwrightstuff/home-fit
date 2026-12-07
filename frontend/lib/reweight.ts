@@ -126,13 +126,50 @@ function applySchoolsDisabledOverride(tokenAllocation: Record<string, number | u
  * are excluded so priority weight is renormalized across pillars that actually scored — avoids "dead"
  * weight on failed rows and a headline total that feels inconsistent with visible pillar scores.
  */
-function isPillarEligibleForHomeFitBlend(pillar: { score?: unknown; status?: string } | null | undefined): boolean {
+function isPillarEligibleForHomeFitBlend(pillar: { score?: unknown; status?: string; gain_only_left_out?: boolean } | null | undefined): boolean {
   if (!pillar || typeof pillar.score !== 'number' || !Number.isFinite(pillar.score)) return false
   if (pillar.status === 'failed') return false
+  if (pillar.gain_only_left_out) return false
   return true
 }
 
+/**
+ * Personal priorities that can only raise a place's total, never lower it (docs/SOCIAL_PROXIMITY.md,
+ * owner decision 2026-11-26 "a missing run-in is not a loss", gain-only rule 2026-12-07). Such a priority
+ * counts at its weight when its score is at or above the total without it; otherwise the total is the one
+ * without it. Continuous at the crossover (both totals are equal there), so a person moving a few meters
+ * never makes a place score worse than having nobody nearby.
+ */
+export const GAIN_ONLY_PRIORITY_KEYS: readonly string[] = ['acquaintances_nearby']
+
 export function reweightScoreResponseFromPriorities(
+  data: ScoreResponse,
+  priorities: Record<string, PriorityLevel> | PillarPriorities
+): ScoreResponse {
+  // Payloads are often reweighted more than once; decide gain-only afresh each time.
+  let base = data
+  for (const k of GAIN_ONLY_PRIORITY_KEYS) {
+    const v = (base.livability_pillars as any)?.[k]
+    if (v?.gain_only_left_out) {
+      const { gain_only_left_out: _stale, ...rest } = v
+      base = { ...base, livability_pillars: { ...base.livability_pillars, [k]: rest } } as ScoreResponse
+    }
+  }
+  let out = reweightAll(base, priorities)
+  for (const k of GAIN_ONLY_PRIORITY_KEYS) {
+    const pillar = (out.livability_pillars as any)?.[k]
+    if (!pillar || !(Number(pillar.weight) > 0) || typeof pillar.score !== 'number') continue
+    if (pillar.score >= out.total_score) continue
+    const leftOut = {
+      ...out,
+      livability_pillars: { ...out.livability_pillars, [k]: { ...pillar, gain_only_left_out: true } },
+    } as ScoreResponse
+    out = reweightAll(leftOut, priorities)
+  }
+  return out
+}
+
+function reweightAll(
   data: ScoreResponse,
   priorities: Record<string, PriorityLevel> | PillarPriorities
 ): ScoreResponse {
