@@ -38,12 +38,15 @@ test('office days scale the no-route penalty like any other', () => {
   assert.equal(commutePillarScore(null, 1, true), 80)
 })
 
-test('curve unchanged', () => {
-  assert.equal(commuteTimeScore(15), 100)
-  assert.equal(commuteTimeScore(30), 80)
+test('curve is a straight line, 100 at 0 minutes and 0 at 120', () => {
+  assert.equal(commuteTimeScore(0), 100)
+  assert.equal(commuteTimeScore(30), 75)
   assert.equal(commuteTimeScore(60), 50)
-  assert.equal(commuteTimeScore(90), 0)
+  assert.equal(commuteTimeScore(90), 25)
+  assert.equal(commuteTimeScore(120), 0)
+  assert.equal(commuteTimeScore(300), 0)
   assert.equal(commuteTimeScore(-1), null)
+  for (let m = 0; m < 120; m += 5) assert.ok(Math.abs((commuteTimeScore(m) - commuteTimeScore(m + 5)) - 500 / 120) < 1e-9)
   assert.equal(commutePillarScore(45, 5, false), commuteTimeScore(45))
 })
 

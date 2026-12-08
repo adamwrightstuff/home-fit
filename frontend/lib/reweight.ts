@@ -288,10 +288,8 @@ function reweightAll(
 /**
  * Commute-time pillar score (opt-in, catalog-explorer only -- see CLAUDE.md: commute is not
  * one of the 13 research-backed residential pillars, and this isn't wired into the backend's
- * weight allocation). Linear decay anchored on Marchetti's constant, the transportation-research
- * finding that people budget ~30min one-way for travel regardless of era or geography: 100 at
- * <=15min, 80 at the 30min anchor, decaying to 0 at 90min. This is a placeholder curve, not
- * calibrated against research the way the real pillars' scoring functions are.
+ * weight allocation). Straight line in one-way minutes, 100 at 0 and 0 at 120 (lib/commuteTime.ts). The
+ * endpoints are choices; the shape is research-backed, the scale is not.
  */
 export { commuteTimeScore }
 

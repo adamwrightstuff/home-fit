@@ -40,14 +40,16 @@ export function isNoRoute(entry: CommuteEntry, transitOnly: boolean, mode: Commu
   return s.filterMinutes === null
 }
 
-/** Placeholder piecewise-linear curve, 100 at 15 min or less, 0 at 90 min or more. Unsourced. */
+/**
+ * Straight line in one-way minutes: 100 at 0, 0 at 120 or more (about 0.83 points a minute). The shape follows
+ * the research: every study models commute time as a linear cost, and revealed-preference work prices an hour
+ * of commuting at a roughly constant amount, so there is no free plateau and no kink. The endpoints are choices
+ * (no study gives a zero point); see docs/COMMUTE_TIME.md, change log 2026-12-08.
+ */
+export const COMMUTE_ZERO_MINUTES = 120
 export function commuteTimeScore(minutes: number | null | undefined): number | null {
   if (minutes === null || minutes === undefined || !Number.isFinite(minutes) || minutes < 0) return null
-  if (minutes <= 15) return 100
-  if (minutes <= 30) return 100 - (minutes - 15) * (20 / 15)
-  if (minutes <= 60) return 80 - (minutes - 30) * (30 / 30)
-  if (minutes <= 90) return 50 - (minutes - 60) * (50 / 30)
-  return 0
+  return Math.max(0, 100 - (minutes * 100) / COMMUTE_ZERO_MINUTES)
 }
 
 /**
