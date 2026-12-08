@@ -38,15 +38,17 @@ test('office days scale the no-route penalty like any other', () => {
   assert.equal(commutePillarScore(null, 1, true), 80)
 })
 
-test('curve is a straight line, 100 at 0 minutes and 0 at 120', () => {
+test('score is 100 minus 4 points per 1% of pay the commute time is worth (75% of wage, 40 h week)', () => {
   assert.equal(commuteTimeScore(0), 100)
-  assert.equal(commuteTimeScore(30), 75)
-  assert.equal(commuteTimeScore(60), 50)
-  assert.equal(commuteTimeScore(90), 25)
-  assert.equal(commuteTimeScore(120), 0)
+  assert.equal(commuteTimeScore(40), 50)
+  assert.equal(commuteTimeScore(80), 0)
   assert.equal(commuteTimeScore(300), 0)
   assert.equal(commuteTimeScore(-1), null)
-  for (let m = 0; m < 120; m += 5) assert.ok(Math.abs((commuteTimeScore(m) - commuteTimeScore(m + 5)) - 500 / 120) < 1e-9)
+  // Independent check from the pay arithmetic: weekly hours x 0.75 / 40 = share of pay; 4 points per 1%.
+  for (const [m, d] of [[35, 3], [50, 3], [35, 5], [50, 5], [20, 2]]) {
+    const sharePct = (m * 2 * d / 60) * 0.75 / 40 * 100
+    assert.ok(Math.abs(commutePillarScore(m, d, false) - (100 - 4 * sharePct)) < 1e-9, `${m} min x ${d} days`)
+  }
   assert.equal(commutePillarScore(45, 5, false), commuteTimeScore(45))
 })
 

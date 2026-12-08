@@ -41,12 +41,14 @@ export function isNoRoute(entry: CommuteEntry, transitOnly: boolean, mode: Commu
 }
 
 /**
- * Straight line in one-way minutes: 100 at 0, 0 at 120 or more (about 0.83 points a minute). The shape follows
- * the research: every study models commute time as a linear cost, and revealed-preference work prices an hour
- * of commuting at a roughly constant amount, so there is no free plateau and no kink. The endpoints are choices
- * (no study gives a zero point); see docs/COMMUTE_TIME.md, change log 2026-12-08.
+ * Score on a pay-cost scale. Weekly commute time is priced at 75% of the hourly wage (Russo, van Ommeren and
+ * Rietveld 2012, revealed from job quits; the range across studies is 50% to 83%), so the cost as a share of
+ * pay is weekly hours x 0.75 / 40. Each 1% of pay costs 4 points, so the score is 0 when commuting costs a
+ * quarter of pay. For a 5-day worker that is 80 minutes each way; office days scale it (see commutePillarScore),
+ * which makes the whole score 100 - 0.25 x one-way minutes x office days. Shape and price of time come from
+ * the studies; the 4 points per 1% of pay is a choice. See docs/COMMUTE_TIME.md, change log 2026-12-08.
  */
-export const COMMUTE_ZERO_MINUTES = 120
+export const COMMUTE_ZERO_MINUTES = 80
 export function commuteTimeScore(minutes: number | null | undefined): number | null {
   if (minutes === null || minutes === undefined || !Number.isFinite(minutes) || minutes < 0) return null
   return Math.max(0, 100 - (minutes * 100) / COMMUTE_ZERO_MINUTES)

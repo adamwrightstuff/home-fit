@@ -288,8 +288,7 @@ function reweightAll(
 /**
  * Commute-time pillar score (opt-in, catalog-explorer only -- see CLAUDE.md: commute is not
  * one of the 13 research-backed residential pillars, and this isn't wired into the backend's
- * weight allocation). Straight line in one-way minutes, 100 at 0 and 0 at 120 (lib/commuteTime.ts). The
- * endpoints are choices; the shape is research-backed, the scale is not.
+ * weight allocation). Pay-cost scale, 4 points per 1% of pay that the commute time is worth (lib/commuteTime.ts).
  */
 export { commuteTimeScore }
 
