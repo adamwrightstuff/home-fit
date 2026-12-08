@@ -41,17 +41,25 @@ export function isNoRoute(entry: CommuteEntry, transitOnly: boolean, mode: Commu
 }
 
 /**
- * Score on a pay-cost scale. Weekly commute time is priced at 75% of the hourly wage (Russo, van Ommeren and
- * Rietveld 2012, revealed from job quits; the range across studies is 50% to 83%), so the cost as a share of
- * pay is weekly hours x 0.75 / 40. Each 1% of pay costs 4 points, so the score is 0 when commuting costs a
- * quarter of pay. For a 5-day worker that is 80 minutes each way; office days scale it (see commutePillarScore),
- * which makes the whole score 100 - 0.25 x one-way minutes x office days. Shape and price of time come from
- * the studies; the 4 points per 1% of pay is a choice. See docs/COMMUTE_TIME.md, change log 2026-12-08.
+ * Score on a pay-cost scale. Weekly commute time is priced at 50% of the gross hourly wage (Small 1992, the
+ * central estimate in the value-of-time literature, range 20% to 100%; read in Stutzer and Frey 2008), so the
+ * cost as a share of pay is weekly hours x 0.5 / 40. Each 1% of pay costs 4 points, so the score is 0 when
+ * commuting costs a quarter of pay (20 hours a week, 120 minutes each way for a 5-day worker). Office days
+ * scale it (see commutePillarScore), which makes the whole score 100 - (1/6) x one-way minutes x office days.
+ * Shape and price of time come from the studies; the 4 points per 1% of pay is a choice. See
+ * docs/COMMUTE_TIME.md, change log 2026-12-08.
  */
-export const COMMUTE_ZERO_MINUTES = 80
+export const COMMUTE_VALUE_OF_TIME_SHARE_OF_WAGE = 0.5
+export const COMMUTE_POINTS_PER_PERCENT_OF_PAY = 4
+const WORK_HOURS_PER_WEEK = 40
+/** Share of pay (percent) that the commute time of a 5-day worker is worth. */
+function payPercentFiveDays(oneWayMinutes: number): number {
+  const weeklyHours = (oneWayMinutes * 2 * 5) / 60
+  return ((weeklyHours * COMMUTE_VALUE_OF_TIME_SHARE_OF_WAGE) / WORK_HOURS_PER_WEEK) * 100
+}
 export function commuteTimeScore(minutes: number | null | undefined): number | null {
   if (minutes === null || minutes === undefined || !Number.isFinite(minutes) || minutes < 0) return null
-  return Math.max(0, 100 - (minutes * 100) / COMMUTE_ZERO_MINUTES)
+  return Math.max(0, 100 - COMMUTE_POINTS_PER_PERCENT_OF_PAY * payPercentFiveDays(minutes))
 }
 
 /**

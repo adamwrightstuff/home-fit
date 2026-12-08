@@ -288,7 +288,7 @@ function reweightAll(
 /**
  * Commute-time pillar score (opt-in, catalog-explorer only -- see CLAUDE.md: commute is not
  * one of the 13 research-backed residential pillars, and this isn't wired into the backend's
- * weight allocation). Pay-cost scale, 4 points per 1% of pay that the commute time is worth (lib/commuteTime.ts).
+ * weight allocation). Pay-cost scale: commute time priced at 50% of the wage, 4 points per 1% of pay (lib/commuteTime.ts).
  */
 export { commuteTimeScore }
 
